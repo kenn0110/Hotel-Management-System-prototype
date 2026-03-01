@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Login — Enamal Hotels</title>
+        <link rel="stylesheet" href="Assets/css/styles.css" />
+        <style>
+            /* Centered, professional login card styles (keeps page polished even without external CSS) */
+            :root{--card-bg:#ffffff;--accent:#1f6feb;--muted:#6b7280;--radius:12px}
+            html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+            .login-card{width:100%;max-width:420px;background:var(--card-bg);box-shadow:0 6px 24px rgba(21,30,50,0.08);border-radius:var(--radius);padding:28px;box-sizing:border-box}
+            .hotel-name{margin:0 0 8px;font-size:1.5rem;color:#0f1724;letter-spacing:0.2px}
+            .sub{margin:0 0 20px;color:var(--muted);font-size:0.95rem}
+            form .field{display:flex;flex-direction:column;margin-bottom:14px}
+            label{font-size:0.85rem;color:#334155;margin-bottom:6px}
+            select,input{height:44px;padding:0 12px;border:1px solid #e6e9ef;border-radius:8px;background:#fff;font-size:0.95rem}
+            select:focus,input:focus{outline:none;box-shadow:0 0 0 3px rgba(31,111,235,0.08);border-color:var(--accent)}
+            .actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+            .btn{background:var(--accent);color:#fff;padding:11px 16px;border-radius:10px;border:none;cursor:pointer;font-weight:600;font-size:0.98rem}
+            .btn:active{transform:translateY(1px)}
+            .helper{font-size:0.86rem;color:var(--muted)}
+            .footer-note{margin-top:18px;font-size:0.82rem;color:var(--muted);text-align:center}
+            @media (max-width:420px){.login-card{padding:20px}}
+        </style>
+    </head>
+    <body data-page-title="Login">
+        <div class="app">
+            
+
+            <div class="main">
+                <div id="include-header"></div>
+
+                <main class="content center" style="padding:40px 24px;">
+                    <div style="width:100%;max-width:480px;">
+                        <div class="login-card" role="main" aria-labelledby="hotel-title">
+                            <header>
+                                <h1 id="hotel-title" class="hotel-name">Enamal Hotels</h1>
+                                <p class="sub">Secure staff sign-in</p>
+                            </header>
+
+                            <form id="loginForm" aria-describedby="login-help" novalidate>
+                                <div class="field">
+                                    <label for="role">Role</label>
+                                    <select id="role" name="role" required aria-required="true">
+                                        <option value="">Select role</option>
+                                        <option value="receptionist">Receptionist</option>
+                                        <option value="manager">Manager</option>
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label for="email">Email</label>
+                                    <input id="email" name="email" type="email" placeholder="you@hotel.com" required aria-required="true" />
+                                </div>
+
+                                <div class="field">
+                                    <label for="password">Password</label>
+                                    <input id="password" name="password" type="password" placeholder="••••••••" required aria-required="true" minlength="4" />
+                                </div>
+
+                                <div class="actions">
+                                    <div class="helper" id="login-help">Forgot your password? Contact admin.</div>
+                                    <button type="submit" class="btn">Login</button>
+                                </div>
+                            </form>
+
+                            <p class="footer-note">Authorized staff only. By signing in you agree to internal policies.</p>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <script src="Assets/js/includes.js"></script>
+        <script src="Assets/js/main.js"></script>
+    </body>
+</html>
+

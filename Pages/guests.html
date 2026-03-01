@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guests — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>
+      .table-actions{display:flex;gap:8px}
+      .empty{padding:18px;border-radius:8px;background:var(--card);text-align:center;color:var(--muted)}
+      .small{font-size:0.9rem}
+    </style>
+  </head>
+  <body data-page-title="Guests">
+    <div class="app">
+      <div id="include-sidebar"></div>
+
+      <div class="main">
+        <div id="include-header"></div>
+
+        <main class="content">
+          <section style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+            <div>
+              <h2 style="margin:0">Guests</h2>
+              <div class="muted">Manage guest profiles and contact details</div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center">
+              <input id="guestSearch" type="text" placeholder="Search guests by name or email" style="height:42px;border-radius:8px;padding:0 12px;border:1px solid rgba(15,23,36,0.06)">
+              <button id="btnAddGuest" class="btn">Add Guest</button>
+            </div>
+          </section>
+
+          <section>
+            <table class="table" id="guestsTable">
+              <thead>
+                <tr>
+                  <th>Guest ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="guestsBody"></tbody>
+            </table>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Add/Edit Guest Modal -->
+    <div id="guestModal" class="modal-backdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
+        <h3 id="guestModalTitle">Add Guest</h3>
+        <form id="guestForm">
+          <div class="form-row">
+            <div class="form-group"><label for="guestFullName">Full name</label><input id="guestFullName" name="name" type="text" required></div>
+            <div class="form-group"><label for="guestEmail">Email</label><input id="guestEmail" name="email" type="email"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="guestPhone">Phone</label><input id="guestPhone" name="phone" type="text"></div>
+            <div class="form-group"><label for="guestNotes">Notes</label><input id="guestNotes" name="notes" type="text"></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+            <button type="button" id="cancelGuest" class="btn secondary">Cancel</button>
+            <button type="submit" class="btn">Save Guest</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="../Assets/js/includes.js"></script>
+    <script src="../Assets/js/main.js"></script>
+    <script>
+      (function(){
+        const STORAGE_KEY = 'enamal_guests_v1';
+        let guests = [];
+        let editingId = null;
+
+        const guestsBody = document.getElementById('guestsBody');
+        const guestSearch = document.getElementById('guestSearch');
+        const btnAddGuest = document.getElementById('btnAddGuest');
+        const guestModal = document.getElementById('guestModal');
+        const guestForm = document.getElementById('guestForm');
+        const cancelGuest = document.getElementById('cancelGuest');
+
+        function loadGuests(){
+          try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw){ guests = JSON.parse(raw); return; } }catch(e){}
+          guests = [
+            { id: 'g1', name: 'Alice Johnson', email: 'alice@example.com', phone: '+1 555 0123', notes: '' },
+            { id: 'g2', name: 'Michael Green', email: 'michael@example.com', phone: '+1 555 0456', notes: 'VIP' }
+          ];
+        }
+
+  function saveGuests(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(guests)); }catch(e){} try{ if(window.enamal && window.enamal.publish) window.enamal.publish('guests', { ts: Date.now() }); }catch(e){} }
+
+        function render(){
+          const q = (guestSearch.value||'').toLowerCase();
+          const list = guests.filter(g => {
+            if(!q) return true;
+            return (g.name||'').toLowerCase().includes(q) || (g.email||'').toLowerCase().includes(q);
+          });
+          guestsBody.innerHTML = '';
+          if(list.length === 0){ guestsBody.innerHTML = '<tr><td colspan="5"><div class="empty">No guests found.</div></td></tr>'; return; }
+          list.forEach(g => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${g.id}</td>
+              <td><a href="guest-profile.html?id=${g.id}">${g.name}</a></td>
+              <td>${g.email||''}</td>
+              <td>${g.phone||''}</td>
+              <td class="table-actions"><button class="btn btn-sm btn-edit" data-id="${g.id}">Edit</button><button class="btn btn-sm btn-delete" data-id="${g.id}">Delete</button></td>
+            `;
+            guestsBody.appendChild(tr);
+          });
+          document.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', onEdit));
+          document.querySelectorAll('.btn-delete').forEach(b => b.addEventListener('click', onDelete));
+        }
+
+        function openModal(mode, data){
+          editingId = data && data.id ? data.id : null;
+          document.getElementById('guestModalTitle').textContent = mode === 'edit' ? 'Edit Guest' : 'Add Guest';
+          document.getElementById('guestFullName').value = data ? data.name : '';
+          document.getElementById('guestEmail').value = data ? data.email : '';
+          document.getElementById('guestPhone').value = data ? data.phone : '';
+          document.getElementById('guestNotes').value = data ? data.notes : '';
+          guestModal.style.display = 'flex';
+        }
+
+        function closeModal(){ editingId = null; guestModal.style.display = 'none'; guestForm.reset(); }
+
+        function onEdit(e){ const id = e.currentTarget.dataset.id; const g = guests.find(x=>x.id===id); if(g) openModal('edit', g); }
+        function onDelete(e){ if(!confirm('Delete guest? This will not remove past bookings referencing this guest.')) return; const id = e.currentTarget.dataset.id; guests = guests.filter(x=>x.id!==id); saveGuests(); render(); }
+
+        guestForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          const name=document.getElementById('guestFullName').value.trim();
+          const email=document.getElementById('guestEmail').value.trim();
+          const phone=document.getElementById('guestPhone').value.trim();
+          const notes=document.getElementById('guestNotes').value.trim();
+          if(window.formUtils) window.formUtils.clearFormErrors(guestForm);
+          if(!name){
+            if(window.formUtils) window.formUtils.showFieldError(guestForm, 'guestFullName', 'Please enter guest name');
+            document.getElementById('guestFullName').focus();
+            return;
+          }
+          if(editingId){ const idx=guests.findIndex(x=>x.id===editingId); if(idx>-1){ guests[idx]=Object.assign({},guests[idx],{name,email,phone,notes}); } } else { const id='g'+Date.now(); guests.unshift({id,name,email,phone,notes}); }
+          saveGuests(); render(); closeModal();
+        });
+
+        cancelGuest.addEventListener('click', function(){ closeModal(); });
+        guestModal.addEventListener('click', function(e){ if(e.target===guestModal) closeModal(); });
+
+        guestSearch.addEventListener('input', render);
+        btnAddGuest.addEventListener('click', function(){ openModal('add'); });
+
+        // expose helper to update datalists elsewhere
+        window.enamal = window.enamal || {};
+        window.enamal.refreshGuestDatalist = function(){ try{ const dl = document.getElementById('guestList'); if(!dl) return; dl.innerHTML=''; guests.forEach(g=>{ const opt = document.createElement('option'); opt.value = g.name; dl.appendChild(opt); }); }catch(e){} };
+
+        // init
+        document.addEventListener('DOMContentLoaded', function(){ loadGuests(); render(); window.enamal.refreshGuestDatalist();
+          // listen for cross-tab guest updates
+          window.addEventListener('enamal:guests', function(){ loadGuests(); render(); window.enamal.refreshGuestDatalist(); });
+        });
+
+      })();
+    </script>
+  </body>
+</html>

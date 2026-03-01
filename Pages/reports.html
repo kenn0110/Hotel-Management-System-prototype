@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reports — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>.stat{padding:18px;border-radius:12px;background:var(--card);box-shadow:0 6px 18px rgba(15,23,36,0.04);text-align:center}</style>
+  </head>
+  <body data-page-title="Reports">
+    <div class="app">
+      <div id="include-sidebar"></div>
+      <div class="main">
+        <div id="include-header"></div>
+        <main class="content">
+          <h2 style="margin-top:0">Reports</h2>
+          <p class="muted">Basic operational reports (mock data)</p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px">
+            <div class="stat"><div class="label muted">Occupancy</div><div class="value" id="repOccupancy">—</div></div>
+            <div class="stat"><div class="label muted">Revenue (today)</div><div class="value" id="repRevenue">—</div></div>
+            <div class="stat"><div class="label muted">New Bookings</div><div class="value" id="repNew">—</div></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="../Assets/js/includes.js"></script>
+    <script>
+      (function(){
+        // simple mock calculations
+        const roomsRaw = localStorage.getItem('enamal_rooms_v1'); const rooms = roomsRaw ? JSON.parse(roomsRaw) : [];
+        const bookingsRaw = localStorage.getItem('enamal_bookings_v1'); const bookings = bookingsRaw ? JSON.parse(bookingsRaw) : [];
+        const total = rooms.length || 0; const occ = rooms.filter(r=>r.status==='occupied').length;
+        document.getElementById('repOccupancy').textContent = total ? Math.round((occ/total)*100) + '%' : '—';
+        // revenue mock: sum prices of occupied rooms
+        const revenue = rooms.filter(r=>r.status==='occupied').reduce((s,r)=>s + (Number(r.price)||0),0);
+        document.getElementById('repRevenue').textContent = '$' + revenue;
+        document.getElementById('repNew').textContent = (bookings||[]).filter(b => { const d = new Date(b.checkin); const today = new Date(); return d.toDateString() === today.toDateString(); }).length;
+      })();
+    </script>
+  </body>
+</html>

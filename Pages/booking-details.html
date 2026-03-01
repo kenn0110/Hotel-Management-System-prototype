@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Booking Details — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>.meta{margin-bottom:10px}.actions{display:flex;gap:8px}</style>
+  </head>
+  <body data-page-title="Booking Details">
+    <div class="app">
+      <div id="include-sidebar"></div>
+      <div class="main">
+        <div id="include-header"></div>
+        <main class="content">
+          <div id="details"></div>
+          <div style="margin-top:12px"><a class="btn" href="bookings.html">Back to Bookings</a></div>
+        </main>
+      </div>
+    </div>
+
+    <script src="../Assets/js/includes.js"></script>
+    <script src="../Assets/js/main.js"></script>
+    <script>
+      (function(){
+        function qs(name){ return new URLSearchParams(location.search).get(name); }
+        const id = qs('id');
+        const out = document.getElementById('details');
+        if(!id){ out.innerHTML = '<div class="empty">No booking selected.</div>'; return; }
+        const raw = localStorage.getItem('enamal_bookings_v1');
+        let bookings = [];
+        try{ if(raw) bookings = JSON.parse(raw); }catch(e){}
+        const b = bookings.find(x=>x.id===id);
+        if(!b){ out.innerHTML = '<div class="empty">Booking not found.</div>'; return; }
+        out.innerHTML = `
+          <h2 style="margin-top:0">Booking ${b.id}</h2>
+          <div class="meta"><strong>Guest:</strong> <a href="guest-profile.html?id=${encodeURIComponent(findGuestId(b.guest))}">${b.guest}</a></div>
+          <div class="meta"><strong>Room:</strong> <a href="room-details.html?id=${encodeURIComponent(findRoomId(b.room))}">${b.room}</a></div>
+          <div class="meta"><strong>Check-in:</strong> ${b.checkin}</div>
+          <div class="meta"><strong>Check-out:</strong> ${b.checkout}</div>
+          <div class="meta"><strong>Status:</strong> ${b.status}</div>
+          <div class="meta"><strong>Notes:</strong> ${b.notes||'-'}</div>
+        `;
+
+        function findGuestId(name){
+          try{ const graw = localStorage.getItem('enamal_guests_v1'); if(graw){ const gs = JSON.parse(graw); const g = gs.find(x=>x.name===name); if(g) return g.id; } }catch(e){}
+          return '';
+        }
+
+        function findRoomId(number){
+          try{ const rraw = localStorage.getItem('enamal_rooms_v1'); if(rraw){ const rs = JSON.parse(rraw); const r = rs.find(x=>x.number===number); if(r) return r.id; } }catch(e){}
+          return '';
+        }
+      })();
+    </script>
+  </body>
+</html>

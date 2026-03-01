@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room Details — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>.meta{margin-bottom:10px}.bookings-list{margin-top:12px}</style>
+  </head>
+  <body data-page-title="Room Details">
+    <div class="app">
+      <div id="include-sidebar"></div>
+      <div class="main">
+        <div id="include-header"></div>
+        <main class="content">
+          <div id="details"></div>
+          <div style="margin-top:12px"><a class="btn" href="rooms.html">Back to Rooms</a></div>
+        </main>
+      </div>
+    </div>
+
+    <script src="../Assets/js/includes.js"></script>
+    <script src="../Assets/js/main.js"></script>
+    <script>
+      (function(){
+        function qs(name){ return new URLSearchParams(location.search).get(name); }
+        const id = qs('id');
+        const out = document.getElementById('details');
+        if(!id){ out.innerHTML = '<div class="empty">No room selected.</div>'; return; }
+        let rooms = [];
+        try{ const raw = localStorage.getItem('enamal_rooms_v1'); if(raw) rooms = JSON.parse(raw); }catch(e){}
+        const r = rooms.find(x=>x.id===id);
+        if(!r){ out.innerHTML = '<div class="empty">Room not found.</div>'; return; }
+        out.innerHTML = `
+          <h2 style="margin-top:0">Room ${r.number}</h2>
+          <div class="meta"><strong>Type:</strong> ${r.type}</div>
+          <div class="meta"><strong>Price:</strong> $${r.price}</div>
+          <div class="meta"><strong>Status:</strong> ${r.status||'available'}</div>
+          <div class="meta"><strong>Description:</strong> ${r.description||'-'}</div>
+          <div class="bookings-list"><h4 style="margin-bottom:6px">Bookings for this room</h4><div id="roomBookings"></div></div>
+        `;
+
+        // list bookings for this room
+        try{
+          const rawb = localStorage.getItem('enamal_bookings_v1'); let bookings = [];
+          if(rawb) bookings = JSON.parse(rawb);
+          const list = bookings.filter(b => b.room === r.number);
+          const el = document.getElementById('roomBookings');
+          if(!list.length) { el.innerHTML = '<div class="muted">No bookings for this room.</div>'; }
+          else{ el.innerHTML = list.map(b=>`<div style="padding:8px 0;border-bottom:1px solid rgba(15,23,36,0.03)"><a href="booking-details.html?id=${b.id}">${b.id}</a> — ${b.guest} (${b.checkin} → ${b.checkout}) <span class="muted">${b.status}</span></div>`).join(''); }
+        }catch(e){}
+      })();
+    </script>
+  </body>
+</html>

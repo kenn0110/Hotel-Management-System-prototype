@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookings — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>
+      .status-chip{padding:6px 10px;border-radius:999px;font-weight:700;display:inline-block}
+      .status-chip.booked{background:rgba(34,197,94,0.12);color:#16a34a}
+      .status-chip.checked-in{background:rgba(59,130,246,0.08);color:#2563eb}
+      .status-chip.cancelled{background:rgba(239,68,68,0.08);color:#dc2626}
+      .table-actions{display:flex;gap:8px}
+      .search-row{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+      .small{font-size:0.9rem}
+      .empty{padding:18px;border-radius:8px;background:var(--card);text-align:center;color:var(--muted)}
+    </style>
+  </head>
+  <body data-page-title="Bookings">
+    <div class="app">
+      <div id="include-sidebar"></div>
+
+      <div class="main">
+        <div id="include-header"></div>
+
+        <main class="content">
+          <section style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+            <div>
+              <h2 style="margin:0">Bookings</h2>
+              <div class="muted">Manage reservations for guests and rooms</div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center">
+              <select id="filterBookingStatus" style="height:42px;border-radius:8px;padding:0 10px;border:1px solid rgba(15,23,36,0.06)">
+                <option value="all">All Statuses</option>
+                <option value="booked">Booked</option>
+                <option value="checked-in">Checked-in</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+
+              <button id="btnAddBooking" class="btn">Add Booking</button>
+            </div>
+          </section>
+
+          <section>
+            <div class="search-row">
+              <input id="searchInput" type="text" placeholder="Search by guest, room or id" style="flex:1;height:42px;padding:0 12px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)">
+              <div class="small muted">Total: <span id="bookingCount">0</span></div>
+            </div>
+
+            <div id="bookingsTableWrap">
+              <table class="table" id="bookingsTable">
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Guest</th>
+                    <th>Room</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Add/Edit Booking Modal -->
+    <div id="bookingModal" class="modal-backdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+        <h3 id="bookingModalTitle">Add Booking</h3>
+        <form id="bookingForm">
+          <div class="form-row">
+            <div class="form-group"><label for="guestName">Guest Name</label><input id="guestName" name="guest" list="guestList" type="text" required><datalist id="guestList"></datalist></div>
+            <div class="form-group"><label for="roomSelect">Room</label><select id="roomSelect" name="room" required></select></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group"><label for="checkIn">Check-in</label><input id="checkIn" name="checkin" type="date" required></div>
+            <div class="form-group"><label for="checkOut">Check-out</label><input id="checkOut" name="checkout" type="date" required></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bookingStatus">Status</label>
+              <select id="bookingStatus" name="status">
+                <option value="booked">Booked</option>
+                <option value="checked-in">Checked-in</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="notes">Notes</label><input id="notes" name="notes" type="text"></div>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+            <button type="button" id="cancelBooking" class="btn secondary">Cancel</button>
+            <button type="submit" class="btn">Save Booking</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="../Assets/js/includes.js"></script>
+    <script src="../Assets/js/main.js"></script>
+    <script>
+  (function(){
+        const STORAGE_KEY = 'enamal_bookings_v1';
+        let bookings = [];
+        let editingId = null;
+
+        const bookingsBody = document.getElementById('bookingsBody');
+        const bookingCount = document.getElementById('bookingCount');
+        const filterStatus = document.getElementById('filterBookingStatus');
+        const searchInput = document.getElementById('searchInput');
+        const btnAddBooking = document.getElementById('btnAddBooking');
+        const bookingModal = document.getElementById('bookingModal');
+        const bookingForm = document.getElementById('bookingForm');
+        const cancelBooking = document.getElementById('cancelBooking');
+        const roomSelect = document.getElementById('roomSelect');
+
+        function loadBookings(){
+          try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw){ bookings = JSON.parse(raw); return; } }catch(e){}
+          bookings = [
+            { id: 'b1', guest: 'Alice Johnson', room: '101', checkin: '2025-12-20', checkout: '2025-12-23', status: 'booked', notes: '' },
+            { id: 'b2', guest: 'Michael Green', room: '102', checkin: '2025-12-22', checkout: '2025-12-25', status: 'checked-in', notes: 'VIP' }
+          ];
+        }
+
+        function saveBookings(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings)); }catch(e){} }
+
+        function saveBookingsAndNotify(){
+          try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings)); }catch(e){}
+          try{ if(window.enamal && window.enamal.publish) window.enamal.publish('bookings', { ts: Date.now() }); }catch(e){}
+        }
+
+        function loadRoomsForSelect(){
+          // try to read rooms from rooms storage
+          let rooms = [];
+          try{ const raw = localStorage.getItem('enamal_rooms_v1'); if(raw) rooms = JSON.parse(raw); }catch(e){}
+          // fallback minimal list
+          if(!rooms || rooms.length === 0) rooms = [{number:'101'},{number:'102'},{number:'103'}];
+          roomSelect.innerHTML = '';
+          rooms.forEach(r => { const opt = document.createElement('option'); opt.value = r.number; opt.textContent = r.number + ' · ' + (r.type || 'Room'); roomSelect.appendChild(opt); });
+        }
+
+        function loadGuestsForDatalist(){
+          let guests = [];
+          try{ const raw = localStorage.getItem('enamal_guests_v1'); if(raw) guests = JSON.parse(raw); }catch(e){}
+          // fallback sample
+          if(!guests || guests.length === 0) guests = [{name:'Alice Johnson'},{name:'Michael Green'}];
+          const dl = document.getElementById('guestList'); if(!dl) return; dl.innerHTML = '';
+          guests.forEach(g => { const opt = document.createElement('option'); opt.value = g.name || g.fullName || ''; dl.appendChild(opt); });
+        }
+
+        function datesOverlap(aStart,aEnd,bStart,bEnd){
+          // treat dates as YYYY-MM-DD strings
+          const aS = new Date(aStart); const aE = new Date(aEnd); const bS = new Date(bStart); const bE = new Date(bEnd);
+          // overlap if aStart < bEnd && bStart < aEnd
+          return (aS < bE) && (bS < aE);
+        }
+
+        function updateRoomStatuses(){
+          // mark rooms occupied if there's an active (non-cancelled) booking covering today
+          let rooms = [];
+          try{ const raw = localStorage.getItem('enamal_rooms_v1'); if(raw) rooms = JSON.parse(raw); }catch(e){}
+          if(!rooms) rooms = [];
+          const today = new Date();
+          rooms = rooms.map(r => {
+            const active = bookings.find(b => b.room == r.number && b.status !== 'cancelled' && (new Date(b.checkin) <= today && today < new Date(b.checkout)));
+            return Object.assign({}, r, { status: active ? 'occupied' : (r.status === 'maintenance' ? 'maintenance' : 'available') });
+          });
+          try{ localStorage.setItem('enamal_rooms_v1', JSON.stringify(rooms)); }catch(e){}
+        }
+
+        function statusLabel(status){
+          const map = { 'booked':'booked','checked-in':'checked-in','cancelled':'cancelled' };
+          const cls = map[status] || 'booked';
+          return `<span class="status-chip ${cls}">${status.replace('-', ' ').toUpperCase()}</span>`;
+        }
+
+        function render(){
+          const filter = filterStatus.value;
+          const q = (searchInput.value||'').toLowerCase();
+          const list = bookings.filter(b => {
+            if(filter !== 'all' && b.status !== filter) return false;
+            if(q){
+              return b.guest.toLowerCase().includes(q) || (b.room||'').toLowerCase().includes(q) || b.id.toLowerCase().includes(q);
+            }
+            return true;
+          });
+          bookingCount.textContent = list.length;
+          bookingsBody.innerHTML = '';
+          if(list.length === 0){ bookingsBody.innerHTML = '<tr><td colspan="7"><div class="empty">No bookings found.</div></td></tr>'; return; }
+
+          list.forEach(b => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><a href="booking-details.html?id=${b.id}">${b.id}</a></td>
+              <td>${b.guest}</td>
+              <td><a href="room-details.html?id=${encodeURIComponent(findRoomId(b.room))}">${b.room}</a></td>
+              <td>${b.checkin}</td>
+              <td>${b.checkout}</td>
+              <td>${statusLabel(b.status)}</td>
+              <td class="table-actions"><button class="btn btn-sm btn-edit" data-id="${b.id}">Edit</button><button class="btn btn-sm btn-delete" data-id="${b.id}">Delete</button></td>
+            `;
+            bookingsBody.appendChild(tr);
+          });
+
+          function findRoomId(number){ try{ const rraw = localStorage.getItem('enamal_rooms_v1'); if(rraw){ const rs = JSON.parse(rraw); const r = rs.find(x=>x.number===number); if(r) return r.id; } }catch(e){} return ''; }
+
+          document.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', onEdit));
+          document.querySelectorAll('.btn-delete').forEach(b => b.addEventListener('click', onDelete));
+        }
+
+        function openModal(mode, data){
+          editingId = data && data.id ? data.id : null;
+          document.getElementById('bookingModalTitle').textContent = mode === 'edit' ? 'Edit Booking' : 'Add Booking';
+          document.getElementById('guestName').value = data ? data.guest : '';
+          document.getElementById('roomSelect').value = data ? data.room : (roomSelect.options[0] ? roomSelect.options[0].value : '');
+          document.getElementById('checkIn').value = data ? data.checkin : '';
+          document.getElementById('checkOut').value = data ? data.checkout : '';
+          document.getElementById('bookingStatus').value = data ? data.status : 'booked';
+          document.getElementById('notes').value = data ? data.notes : '';
+          bookingModal.style.display = 'flex';
+        }
+
+        function closeModal(){ editingId = null; bookingModal.style.display = 'none'; bookingForm.reset(); }
+
+        function onEdit(e){ const id = e.currentTarget.dataset.id; const b = bookings.find(x=>x.id===id); if(b) openModal('edit', b); }
+  function onDelete(e){ if(!confirm('Delete booking?')) return; const id = e.currentTarget.dataset.id; bookings = bookings.filter(x=>x.id!==id); saveBookingsAndNotify(); render(); }
+
+        bookingForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          const guest=document.getElementById('guestName').value.trim();
+          const room=document.getElementById('roomSelect').value;
+          const checkin=document.getElementById('checkIn').value;
+          const checkout=document.getElementById('checkOut').value;
+          const status=document.getElementById('bookingStatus').value;
+          const notes=document.getElementById('notes').value;
+          if(window.formUtils) window.formUtils.clearFormErrors(bookingForm);
+          if(!guest||!room||!checkin||!checkout){
+            if(window.formUtils) window.formUtils.showFormError(bookingForm, 'Please fill required fields');
+            if(!guest) document.getElementById('guestName').focus();
+            return;
+          }
+          // date validation
+          if(new Date(checkin) >= new Date(checkout)){
+            if(window.formUtils) window.formUtils.showFieldError(bookingForm, 'checkOut', 'Check-out must be after Check-in.');
+            document.getElementById('checkOut').focus();
+            return;
+          }
+
+          // availability check: prevent overlapping bookings for same room (only non-cancelled)
+          const overlapExists = bookings.some(b => {
+            if(editingId && b.id === editingId) return false;
+            if(b.room !== room) return false;
+            if(b.status === 'cancelled') return false;
+            return datesOverlap(checkin, checkout, b.checkin, b.checkout);
+          });
+          if(overlapExists && status !== 'cancelled'){
+            if(window.formUtils) window.formUtils.showFormError(bookingForm, 'Selected room is already booked for the chosen dates. Please pick another room or change dates.');
+            return;
+          }
+
+          if(editingId){
+            const idx=bookings.findIndex(x=>x.id===editingId);
+            if(idx>-1){ bookings[idx]=Object.assign({},bookings[idx],{guest,room,checkin,checkout,status,notes}); }
+          } else {
+            const id='b'+Date.now(); bookings.unshift({id,guest,room,checkin,checkout,status,notes});
+          }
+          saveBookingsAndNotify();
+          // update room statuses after booking change
+          try{ updateRoomStatuses(); }catch(e){}
+          render(); closeModal();
+        });
+
+        cancelBooking.addEventListener('click', function(){ closeModal(); });
+        bookingModal.addEventListener('click', function(e){ if(e.target===bookingModal) closeModal(); });
+
+        filterStatus.addEventListener('change', render);
+        searchInput.addEventListener('input', render);
+        btnAddBooking.addEventListener('click', function(){ openModal('add'); });
+
+        // init
+        document.addEventListener('DOMContentLoaded', function(){ loadRoomsForSelect(); loadBookings(); render();
+          // listen for cross-tab bookings updates
+          window.addEventListener('enamal:bookings', function(){ loadRoomsForSelect(); loadBookings(); render(); });
+        });
+
+      })();
+    </script>
+  </body>
+</html>

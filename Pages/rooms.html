@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Rooms — Enamal Hotels</title>
+		<link rel="stylesheet" href="../Assets/css/styles.css" />
+		<style>
+			/* Page-specific small styles: badges, modal */
+			.badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700}
+			.badge.available{background:rgba(34,197,94,0.12);color:#16a34a}
+			.badge.occupied{background:rgba(239,68,68,0.08);color:#dc2626}
+			.badge.maintenance{background:rgba(250,204,21,0.08);color:#b45309}
+
+			.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+			.room-card{padding:14px;border-radius:12px;background:var(--card);box-shadow:0 6px 18px rgba(15,23,36,0.04);border:1px solid rgba(15,23,36,0.02)}
+			.room-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+			.room-type{font-size:0.95rem;color:var(--muted)}
+			.room-actions{display:flex;gap:8px;margin-top:10px}
+			.btn-sm{padding:8px 10px;border-radius:8px;font-weight:700;font-size:0.9rem}
+			.btn-edit{background:#fff;border:1px solid rgba(15,23,36,0.06);color:var(--orange)}
+			.btn-delete{background:transparent;border:1px solid rgba(255,0,0,0.06);color:#dc2626}
+
+			/* Modal */
+			.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+			.modal{background:var(--card);border-radius:12px;padding:18px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(2,6,23,0.4)}
+			.modal.show{display:block}
+		</style>
+	</head>
+	<body data-page-title="Rooms">
+		<div class="app">
+			<div id="include-sidebar"></div>
+
+			<div class="main">
+				<div id="include-header"></div>
+
+				<main class="content">
+					<section style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+						<div>
+							<h2 style="margin:0">Room Management</h2>
+							<div class="muted">View, add and edit rooms</div>
+						</div>
+
+						<div style="display:flex;gap:10px;align-items:center">
+							<select id="filterStatus" style="height:42px;border-radius:8px;padding:0 10px;border:1px solid rgba(15,23,36,0.06)">
+								<option value="all">All Statuses</option>
+								<option value="available">Available</option>
+								<option value="occupied">Occupied</option>
+								<option value="maintenance">Maintenance</option>
+							</select>
+
+							<button id="btnAddRoom" class="btn">Add Room</button>
+						</div>
+					</section>
+
+					<section>
+						<div id="roomsGrid" class="rooms-grid" aria-live="polite"></div>
+					</section>
+				</main>
+			</div>
+		</div>
+
+		<!-- Add / Edit modal -->
+		<div id="modalBackdrop" class="modal-backdrop">
+			<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+				<h3 id="modalTitle">Add Room</h3>
+				<form id="roomForm">
+					<div class="form-row">
+						<div class="form-group"><label for="roomNumber">Room Number</label><input id="roomNumber" name="number" type="text" required></div>
+						<div class="form-group"><label for="roomType">Type</label><input id="roomType" name="type" type="text" placeholder="e.g., Single, Double" required></div>
+					</div>
+
+					<div class="form-row">
+						<div class="form-group"><label for="roomPrice">Price</label><input id="roomPrice" name="price" type="text" required></div>
+						<div class="form-group">
+							<label for="roomStatus">Status</label>
+							<select id="roomStatus" name="status" required>
+								<option value="available">Available</option>
+								<option value="occupied">Occupied</option>
+								<option value="maintenance">Maintenance</option>
+							</select>
+						</div>
+					</div>
+
+					<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+						<button type="button" id="cancelModal" class="btn secondary">Cancel</button>
+						<button type="submit" class="btn">Save</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
+		<script src="../Assets/js/includes.js"></script>
+		<script src="../Assets/js/main.js"></script>
+		<script>
+			// Rooms management client-side logic (mock data + localStorage persistence)
+			(function(){
+				const STORAGE_KEY = 'enamal_rooms_v1';
+				const roomsGrid = document.getElementById('roomsGrid');
+				const filterStatus = document.getElementById('filterStatus');
+				const btnAddRoom = document.getElementById('btnAddRoom');
+				const modal = document.getElementById('modalBackdrop');
+				const roomForm = document.getElementById('roomForm');
+				const cancelModal = document.getElementById('cancelModal');
+
+				let rooms = [];
+				let editingId = null;
+
+				function loadRooms(){
+					try{
+						const raw = localStorage.getItem(STORAGE_KEY);
+						if(raw) { rooms = JSON.parse(raw); return; }
+					}catch(e){}
+					// fallback mock data
+					rooms = [
+						{ id: 'r1', number: '101', type: 'Single', price: '40', status: 'available' },
+						{ id: 'r2', number: '102', type: 'Double', price: '60', status: 'occupied' },
+						{ id: 'r3', number: '103', type: 'Deluxe', price: '120', status: 'maintenance' },
+						{ id: 'r4', number: '201', type: 'Single', price: '45', status: 'available' }
+					];
+				}
+
+				function saveRooms(){
+					try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(rooms)); }catch(e){}
+					// notify other tabs
+					try{ if(window.enamal && window.enamal.publish) window.enamal.publish('rooms', { ts: Date.now() }); }catch(e){}
+				}
+
+				function statusBadge(status){
+					const map = { available: 'available', occupied: 'occupied', maintenance: 'maintenance' };
+					const cls = map[status] || 'available';
+					return `<span class="badge ${cls}">${status.charAt(0).toUpperCase()+status.slice(1)}</span>`;
+				}
+
+				function renderRooms(){
+					const filter = filterStatus.value;
+					roomsGrid.innerHTML = '';
+					const list = rooms.filter(r => filter === 'all' ? true : r.status === filter);
+					if(list.length === 0){ roomsGrid.innerHTML = '<div class="muted">No rooms found for selected filter.</div>'; return; }
+
+								list.forEach(r => {
+						const div = document.createElement('div'); div.className = 'room-card';
+									div.innerHTML = `
+										<div class="room-meta">
+											<div><strong><a href="room-details.html?id=${r.id}">Room ${r.number}</a></strong><div class="room-type">${r.type} · $${r.price}/night</div></div>
+											<div>${statusBadge(r.status)}</div>
+										</div>
+							<div>${r.description || ''}</div>
+							<div class="room-actions">
+								<button class="btn btn-sm btn-edit" data-id="${r.id}">Edit</button>
+								<button class="btn btn-sm btn-delete" data-id="${r.id}">Delete</button>
+							</div>
+						`;
+						roomsGrid.appendChild(div);
+					});
+
+					// attach handlers
+					document.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', onEdit));
+					document.querySelectorAll('.btn-delete').forEach(b => b.addEventListener('click', onDelete));
+				}
+
+				function openModal(mode, data){
+					editingId = data && data.id ? data.id : null;
+					document.getElementById('modalTitle').textContent = mode === 'edit' ? 'Edit Room' : 'Add Room';
+					document.getElementById('roomNumber').value = data ? data.number : '';
+					document.getElementById('roomType').value = data ? data.type : '';
+					document.getElementById('roomPrice').value = data ? data.price : '';
+					document.getElementById('roomStatus').value = data ? data.status : 'available';
+					modal.style.display = 'flex';
+				}
+
+				function closeModal(){ editingId = null; modal.style.display = 'none'; roomForm.reset(); }
+
+				function onEdit(e){
+					const id = e.currentTarget.dataset.id;
+					const r = rooms.find(x => x.id === id); if(!r) return;
+					openModal('edit', r);
+				}
+
+				function onDelete(e){
+					if(!confirm('Delete this room?')) return;
+					const id = e.currentTarget.dataset.id;
+					rooms = rooms.filter(x => x.id !== id); saveRooms(); renderRooms();
+				}
+
+				roomForm.addEventListener('submit', function(ev){
+					ev.preventDefault();
+					const number = document.getElementById('roomNumber').value.trim();
+					const type = document.getElementById('roomType').value.trim();
+					const price = document.getElementById('roomPrice').value.trim();
+					const status = document.getElementById('roomStatus').value;
+					// Inline validation
+					if(window.formUtils){ window.formUtils.clearFormErrors(roomForm); }
+					if(!number || !type || !price){
+						if(window.formUtils){ window.formUtils.showFormError(roomForm, 'Please fill all fields'); }
+						if(!number) document.getElementById('roomNumber').focus();
+						return;
+					}
+
+					if(editingId){
+						const idx = rooms.findIndex(x => x.id === editingId);
+						if(idx > -1){ rooms[idx] = Object.assign({}, rooms[idx], { number, type, price, status }); }
+					} else {
+						const id = 'r' + Date.now();
+						rooms.push({ id, number, type, price, status });
+					}
+					saveRooms(); renderRooms(); closeModal();
+				});
+
+				cancelModal.addEventListener('click', function(){ closeModal(); });
+				// close on backdrop click
+				modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+
+				filterStatus.addEventListener('change', renderRooms);
+				btnAddRoom.addEventListener('click', function(){ openModal('add'); });
+
+				// Initialize
+				document.addEventListener('DOMContentLoaded', function(){
+					// Ensure includes are loaded (they auto-run) before rendering
+					loadInitial();
+					// listen for cross-tab updates
+					window.addEventListener('enamal:rooms', function(){ loadInitial(); });
+				});
+
+				function loadInitial(){ loadRooms(); renderRooms(); }
+
+			})();
+		</script>
+	</body>
+</html>
+

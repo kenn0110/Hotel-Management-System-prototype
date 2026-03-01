@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guest Profile — Enamal Hotels</title>
+    <link rel="stylesheet" href="../Assets/css/styles.css" />
+    <style>.meta{margin-bottom:10px}.bookings-list{margin-top:12px}</style>
+  </head>
+  <body data-page-title="Guest Profile">
+    <div class="app">
+      <div id="include-sidebar"></div>
+      <div class="main">
+        <div id="include-header"></div>
+        <main class="content">
+          <div id="details"></div>
+          <div style="margin-top:12px"><a class="btn" href="guests.html">Back to Guests</a></div>
+        </main>
+      </div>
+    </div>
+
+    <script src="../Assets/js/includes.js"></script>
+    <script src="../Assets/js/main.js"></script>
+    <script>
+      (function(){
+        function qs(name){ return new URLSearchParams(location.search).get(name); }
+        const id = qs('id');
+        const out = document.getElementById('details');
+        if(!id){ out.innerHTML = '<div class="empty">No guest selected.</div>'; return; }
+        let guests = [];
+        try{ const raw = localStorage.getItem('enamal_guests_v1'); if(raw) guests = JSON.parse(raw); }catch(e){}
+        const g = guests.find(x=>x.id===id);
+        if(!g){ out.innerHTML = '<div class="empty">Guest not found.</div>'; return; }
+        out.innerHTML = `
+          <h2 style="margin-top:0">${g.name}</h2>
+          <div class="meta"><strong>Email:</strong> ${g.email||'-'}</div>
+          <div class="meta"><strong>Phone:</strong> ${g.phone||'-'}</div>
+          <div class="meta"><strong>Notes:</strong> ${g.notes||'-'}</div>
+          <div class="bookings-list"><h4 style="margin-bottom:6px">Bookings for this guest</h4><div id="guestBookings"></div></div>
+        `;
+        try{
+          const rawb = localStorage.getItem('enamal_bookings_v1'); let bookings = [];
+          if(rawb) bookings = JSON.parse(rawb);
+          const list = bookings.filter(b => b.guest === g.name);
+          const el = document.getElementById('guestBookings');
+          if(!list.length) { el.innerHTML = '<div class="muted">No bookings for this guest.</div>'; }
+          else{ el.innerHTML = list.map(b=>`<div style="padding:8px 0;border-bottom:1px solid rgba(15,23,36,0.03)"><a href="booking-details.html?id=${b.id}">${b.id}</a> — ${b.room} (${b.checkin} → ${b.checkout}) <span class="muted">${b.status}</span></div>`).join(''); }
+        }catch(e){}
+      })();
+    </script>
+  </body>
+</html>

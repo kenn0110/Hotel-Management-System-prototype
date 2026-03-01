@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Receptionist Dashboard — Enamal Hotels</title>
+		<link rel="stylesheet" href="../Assets/css/styles.css" />
+		<style>
+			/* Simple responsive dashboard styles (keeps layout presentable without external CSS) */
+			:root{--bg:#f5f7fb;--sidebar:#0b1220;--muted:#6b7280;--card:#ffffff;--accent:#1f6feb}
+			*{box-sizing:border-box}
+			body{margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:var(--bg);color:#0f1724}
+			.app{display:flex;min-height:100vh}
+
+			/* Sidebar - use global theme styles so dashboards match other pages */
+			.sidebar{width:260px;background:var(--white);color:var(--text);padding:20px 16px;display:flex;flex-direction:column}
+			.brand{font-size:1.15rem;font-weight:700;margin-bottom:14px}
+			.nav{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+			.nav a{color:var(--text);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600}
+			.nav a.active, .nav a:hover{background:rgba(255,122,0,0.06)}
+			.spacer{flex:1}
+			.logout{margin-top:12px;padding:10px 12px;border-radius:8px;background:transparent;text-decoration:none;color:var(--orange);font-weight:700}
+
+			/* Main area */
+			.main{flex:1;display:flex;flex-direction:column}
+			header.app-header{padding:18px 28px;border-bottom:1px solid #e6e9ef;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.01));display:flex;align-items:center;justify-content:space-between}
+			.header-title{font-size:1.1rem;font-weight:700}
+			.header-actions{display:flex;gap:10px;align-items:center}
+
+			.content{padding:26px}
+			.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:22px}
+			.card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(13,20,30,0.06)}
+			.card .label{font-size:0.95rem;color:var(--muted);margin-bottom:8px}
+			.card .value{font-size:1.6rem;font-weight:700}
+
+			/* Responsive */
+			@media (max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+			@media (max-width:640px){.app{flex-direction:column}.sidebar{width:100%;flex-direction:row;align-items:center;gap:12px;padding:12px}.nav{flex-direction:row;gap:8px;overflow:auto}.main{width:100%}.cards{grid-template-columns:1fr}}
+		</style>
+	</head>
+	<body>
+			<div class="app">
+				<!-- sidebar include -->
+				<div id="include-sidebar"></div>
+
+				<div class="main">
+					<!-- header include -->
+					<div id="include-header"></div>
+
+						<section class="content" aria-labelledby="summary-heading">
+					<h2 id="summary-heading" style="margin:0 0 18px;font-size:1.05rem">Summary</h2>
+
+					  <div class="cards">
+						<div class="card">
+							<div class="label">Total Rooms</div>
+							<div class="value" id="totalRooms">120</div>
+						  </div>
+
+						<div class="card">
+							<div class="label">Available Rooms</div>
+							<div class="value" id="availableRooms">34</div>
+						</div>
+
+						<div class="card">
+							<div class="label">Occupied Rooms</div>
+							<div class="value" id="occupiedRooms">86</div>
+						</div>
+					</div>
+
+					<section class="card" style="padding:16px">
+						<h3 style="margin:0 0 12px">Operations</h3>
+						<p style="margin:0 0 12px;color:var(--muted)">Common front-desk actions — quick links to the most frequent workflows.</p>
+						<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+							<a href="bookings.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>New Booking</strong>
+								<div class="muted small">Create a reservation and assign a room</div>
+							</a>
+							<a href="guests.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>Check-in Guest</strong>
+								<div class="muted small">Register arrival and issue room key</div>
+							</a>
+							<a href="bookings.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>Check-out Guest</strong>
+								<div class="muted small">Process departure, billing and invoices</div>
+							</a>
+							<a href="rooms.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>Add / Edit Room</strong>
+								<div class="muted small">Manage room inventory and rates</div>
+							</a>
+							<a href="bookings.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>Today's Arrivals</strong>
+								<div class="muted small">See expected check-ins and prepare rooms</div>
+							</a>
+							<a href="reports.html" class="action-tile" style="display:block;padding:12px;border-radius:8px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid rgba(15,23,36,0.04)">
+								<strong>Generate Report</strong>
+								<div class="muted small">Occupancy, revenue and daily performance</div>
+							</a>
+						</div>
+					</section>
+						</section>
+			</div>
+		</div>
+				<script src="../Assets/js/includes.js"></script>
+				<script>
+					// Set the page title for header include and load summary via API (with fallback)
+					document.body.dataset.pageTitle = 'Receptionist Dashboard';
+					// Wait for includes to load, then request summary data
+					document.addEventListener('DOMContentLoaded', function(){
+						// Role guard: if logged-in user is a manager, redirect to manager dashboard
+						try{
+							const auth = localStorage.getItem('enamal_demo_auth');
+							if(auth){ const parsed = JSON.parse(auth); if(parsed && parsed.role === 'manager'){ sessionStorage.setItem('enamal_redirect_msg','You were redirected to the manager dashboard for your role.'); window.location.href = 'manager-dashboard.html'; return; } }
+						}catch(e){}
+						// if we redirected here due to role guard, show a toast
+						try{ const msg = sessionStorage.getItem('enamal_redirect_msg'); if(msg){
+							// prefer the built-in toast if includes.js added it
+							if(window.__includes && window.__includes.showToast){ window.__includes.showToast(msg); }
+							else { alert(msg); }
+							sessionStorage.removeItem('enamal_redirect_msg');
+						} }catch(e){}
+						if(window.__includes && window.__includes.fetchSummaryAndRender){
+							window.__includes.fetchSummaryAndRender({ total: 'totalRooms', available: 'availableRooms', occupied: 'occupiedRooms' });
+						}
+					});
+				</script>
+	</body>
+</html>
+
